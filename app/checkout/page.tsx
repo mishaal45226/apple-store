@@ -10,7 +10,7 @@ const Checkout = async () => {
   }
 
   return (
-    <div className='p-4 md:p-8'>
+    <div className='pb-16 pt-8'>
      <Container>
         <CheckoutClient currentUser={currentUser}/>
      </Container>

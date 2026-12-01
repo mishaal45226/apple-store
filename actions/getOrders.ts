@@ -1,9 +1,12 @@
+import { advanceOrderStatuses } from "@/libs/orderAutomation";
 import prisma from '@/libs/prismadb';
 
 // All orders for the admin, newest first. If a customer's account was deleted,
 // their orders are still listed (shown as "(deleted account)") instead of crashing the page.
 export default async function getOrders() {
     try {
+        // move any due orders forward first, so the page shows the current status
+        await advanceOrderStatuses()
         const orders = await prisma.order.findMany({
             orderBy:{
                 createDate:'desc'

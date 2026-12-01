@@ -1,106 +1,40 @@
-"use client";
-
-import { Order, Product, User } from "@prisma/client";
-import { useEffect, useState } from "react";
-import Heading from "../components/Heading";
+import { IconType } from "react-icons";
+import { MdOutlineGroup, MdOutlineLocalShipping, MdOutlinePayments, MdOutlineReceiptLong } from "react-icons/md";
 import { formatPrice } from "@/utils/formatPrice";
 import { formatNumber } from "@/utils/formatNumber";
 
 interface SummaryProps{
-orders: Order[];
-products: Product[];
-users: User[];
+  orders: any[];
+  users: any[];
 }
 
- type SummaryDataTypes = {
-    [key: string]:{
-    label : string;
-    digit: number;
-    }
- }
+const Card = ({ icon: Icon, label, value, note, tone }: { icon: IconType; label: string; value: string; note: string; tone: string }) => (
+  <div className="rounded-well bg-white p-5 ring-1 ring-line">
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-bold text-ink-muted">{label}</span>
+      <span className={`grid h-10 w-10 place-items-center rounded-full ${tone}`}><Icon size={20} aria-hidden="true"/></span>
+    </div>
+    <div className="tabular mt-3 font-display text-[30px] font-bold leading-none tracking-tight">{value}</div>
+    <p className="mt-2 text-[13px] text-ink-muted">{note}</p>
+  </div>
+)
 
-const Summary:React.FC<SummaryProps> = ({orders,products,users}) => {
+// Key numbers at the top of the dashboard.
+const Summary:React.FC<SummaryProps> = ({orders, users}) => {
+  const paid = orders.filter((o) => o.status === 'complete')
+  const revenue = paid.reduce((acc, o) => acc + o.amount / 100, 0)
+  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0)
+  const today = orders.filter((o) => new Date(o.createDate) >= startOfDay).length
+  const toDeliver = orders.filter((o) => o.deliveryStatus !== 'delivered').length
+  const unpaid = orders.length - paid.length
+  const customers = users.filter((u) => u.role !== 'ADMIN').length
 
-    const [summaryData, setSummaryData] = useState<SummaryDataTypes>({
-      sale:{
-        label:"Total Sale",
-        digit:0
-      },
-      products:{
-        label:"Total Products",
-        digit:0
-      },
-      orders:{
-        label:"Total Orders",
-        digit:0
-      },
-      paidOrders:{
-        label:"Paid Orders",
-        digit:0
-      },
-      unpaidOrders:{
-        label:"Un Paid Orders",
-        digit:0
-      },
-      users:{
-        label:"Users",
-        digit:0
-      }
-    })
-
-    useEffect(() => {
-      setSummaryData((prev) =>{
-        let tempData = {...prev}
-
-      const totalSale = orders.reduce((acc,item) =>{
-        if(item.status === 'complete'){
-            return acc + item.amount / 100
-        }else return acc
-      },0)
-       
-      const paidOrders= orders.filter((order => {
-        return order.status === 'complete'
-      }))
-
-      const unpaidOrders= orders.filter((order => {
-        return order.status === 'pending'
-      }))
-        
-      tempData.sale.digit = totalSale;
-      tempData.orders.digit = orders.length;
-      tempData.paidOrders.digit = paidOrders.length;
-      tempData.unpaidOrders.digit = unpaidOrders.length;
-      tempData.products.digit = products.length;
-      tempData.users.digit = users.length;
-
-
-        return tempData;
-      })
-      
-    }, [orders,products,users])
-
-    const summaryKeys =  Object.keys(summaryData)
-    
   return (
-
-    <div className="max-w-[950px] m-auto">
-     <div className="mb-4 mt-8 text-purple-800">
-        <Heading title="Stats" center/>
-     </div>
-     <div className="grid grid-cols-2 gap-3 max-h-50vh overflow-y-auto">
-     {
-        summaryKeys && summaryKeys.map((key) =>{
-          return <div key={key} className=" rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition">
-          <div className="text-xl md:text-4xl font-bold">
-          {
-            summaryData[key].label === 'Total Sale' ? <> {formatPrice(summaryData[key].digit)}</> : <> {formatNumber(summaryData[key].digit)}</>
-          }
-          </div>
-          <div>{summaryData[key].label}</div>
-          </div>
-        })
-     }
-     </div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Card icon={MdOutlinePayments} label="Revenue" value={formatPrice(revenue)} note={`From ${paid.length} paid ${paid.length === 1 ? "order" : "orders"}`} tone="bg-volt-50 text-volt"/>
+      <Card icon={MdOutlineReceiptLong} label="Orders" value={formatNumber(orders.length)} note={`${today} placed today, ${unpaid} not paid yet`} tone="bg-info-soft text-info"/>
+      <Card icon={MdOutlineLocalShipping} label="To deliver" value={formatNumber(toDeliver)} note="Processing or dispatched" tone="bg-warn-soft text-warn"/>
+      <Card icon={MdOutlineGroup} label="Customers" value={formatNumber(customers)} note="Registered accounts" tone="bg-ok-soft text-ok"/>
     </div>
   )
 }

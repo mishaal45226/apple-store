@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { allCountries } from "country-region-data"
+import { MdErrorOutline } from "react-icons/md"
 
 export type AddressValues = {
   countryCode: string
@@ -21,15 +22,20 @@ export const emptyAddress: AddressValues = {
   line2: "",
 }
 
+export type AddressErrors = { state?: string; city?: string; line1?: string }
+
 interface AddressFieldsProps {
   value: AddressValues
   onChange: (v: AddressValues) => void
+  errors?: AddressErrors
 }
 
-const fieldClass =
-  "w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-purple-300"
+const fieldClass = "input"
 
-const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange }) => {
+const Err = ({ id, msg }: { id: string; msg?: string }) =>
+  msg ? <p id={`${id}-error`} className="field-error"><MdErrorOutline aria-hidden="true"/>{msg}</p> : null
+
+const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange, errors = {} }) => {
   const [sameAsLine1, setSameAsLine1] = useState(false)
 
   // all countries, Pakistan first
@@ -45,9 +51,9 @@ const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange }) => {
   const set = (patch: Partial<AddressValues>) => onChange({ ...value, ...patch })
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
-        <label className="block text-sm font-medium mb-1" htmlFor="country">Country</label>
+        <label className="field-label" htmlFor="country">Country</label>
         <select
           id="country"
           className={fieldClass}
@@ -61,13 +67,15 @@ const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange }) => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1" htmlFor="state">Region / Province / State</label>
+        <label className="field-label" htmlFor="state">Region / Province / State</label>
         {regions.length > 0 ? (
           <select
             id="state"
             className={fieldClass}
             value={value.state}
             onChange={(e) => set({ state: e.target.value })}
+            aria-invalid={!!errors.state}
+            aria-describedby={errors.state ? "state-error" : undefined}
           >
             <option value="">Select a region</option>
             {regions.map((r) => (
@@ -81,23 +89,29 @@ const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange }) => {
             value={value.state}
             onChange={(e) => set({ state: e.target.value })}
             placeholder="Region"
+            aria-invalid={!!errors.state}
           />
         )}
+        <Err id="state" msg={errors.state}/>
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1" htmlFor="city">City</label>
+        <label className="field-label" htmlFor="city">City</label>
         <input
           id="city"
           className={fieldClass}
           value={value.city}
           onChange={(e) => set({ city: e.target.value })}
           autoComplete="address-level2"
+          placeholder="e.g. Lahore"
+          aria-invalid={!!errors.city}
+          aria-describedby={errors.city ? "city-error" : undefined}
         />
+        <Err id="city" msg={errors.city}/>
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1" htmlFor="postal">Postal code (optional)</label>
+        <label className="field-label" htmlFor="postal">Postal code (optional)</label>
         <input
           id="postal"
           className={fieldClass}
@@ -108,7 +122,7 @@ const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange }) => {
       </div>
 
       <div className="sm:col-span-2">
-        <label className="block text-sm font-medium mb-1" htmlFor="line1">Address line 1</label>
+        <label className="field-label" htmlFor="line1">Address line 1</label>
         <input
           id="line1"
           className={fieldClass}
@@ -116,11 +130,14 @@ const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange }) => {
           onChange={(e) => set({ line1: e.target.value, ...(sameAsLine1 ? { line2: e.target.value } : {}) })}
           placeholder="House / flat number, street"
           autoComplete="address-line1"
+          aria-invalid={!!errors.line1}
+          aria-describedby={errors.line1 ? "line1-error" : undefined}
         />
+        <Err id="line1" msg={errors.line1}/>
       </div>
 
       <div className="sm:col-span-2">
-        <label className="block text-sm font-medium mb-1" htmlFor="line2">Address line 2 (optional)</label>
+        <label className="field-label" htmlFor="line2">Address line 2 (optional)</label>
         <input
           id="line2"
           list="line2-suggestions"
@@ -137,9 +154,10 @@ const AddressFields: React.FC<AddressFieldsProps> = ({ value, onChange }) => {
         <datalist id="line2-suggestions">
           {value.line1 ? <option value={value.line1} /> : null}
         </datalist>
-        <label className="flex items-center gap-2 mt-2 text-sm text-slate-600 cursor-pointer w-fit">
+        <label className="mt-2.5 flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-muted">
           <input
             type="checkbox"
+            className="h-4 w-4 accent-volt"
             checked={sameAsLine1}
             disabled={!value.line1}
             onChange={(e) => {

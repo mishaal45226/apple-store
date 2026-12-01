@@ -83,6 +83,12 @@ contactName    String?
 contactPhone   String?
 chargeCurrency String?
 chargeAmount   Float?
+// order tracking (filled in automatically, see libs/orderAutomation.ts)
+paidAt         DateTime?
+dispatchedAt   DateTime?
+deliveredAt    DateTime?
+autoStatus     Boolean?   // empty/true = status moves on automatically, false = admin paused it
+confirmationEmailSentAt DateTime?
 
 user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

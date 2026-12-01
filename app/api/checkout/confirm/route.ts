@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import prisma from "@/libs/prismadb"
 import { getCurrentUser } from "@/actions/getCurrentUser"
 import { isWallet } from "@/utils/payments"
+import { sendOrderConfirmation } from "@/libs/email"
 
 // Marks an order as paid after the payment really succeeded.
 export async function POST(request: Request) {
@@ -21,7 +22,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 })
     }
     if (order.status === "complete") {
-      return NextResponse.json({ ok: true })
+      const email = await sendOrderConfirmation(order.id, currentUser)
+      return NextResponse.json({ ok: true, emailSent: email.sent, emailTo: email.sent ? email.to : undefined })
     }
 
     if (order.paymentMethod === "card") {
@@ -40,8 +42,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This order is paid on delivery" }, { status: 400 })
     }
 
-    await prisma.order.update({ where: { id: order.id }, data: { status: "complete" } })
-    return NextResponse.json({ ok: true })
+    await prisma.order.update({ where: { id: order.id }, data: { status: "complete", paidAt: new Date() } })
+
+    // the order is now placed and paid: email the confirmation
+    const email = await sendOrderConfirmation(order.id, currentUser)
+    return NextResponse.json({ ok: true, emailSent: email.sent, emailTo: email.sent ? email.to : undefined })
   } catch (e: any) {
     console.error("confirm error:", e?.message || e)
     return NextResponse.json({ error: "Could not confirm the payment" }, { status: 500 })

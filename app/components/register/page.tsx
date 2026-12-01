@@ -1,14 +1,13 @@
-import Container from "../Container";
+import { Suspense } from "react"
 import { getCurrentUser } from "@/actions/getCurrentUser"
 import RegisterLogic from "./RegisterLogic";
-
 
 const Register = async() => {
   const currentUser = await getCurrentUser();
   return (
-    <Container>
+    <Suspense>
       <RegisterLogic currentUser={currentUser}/>
-    </Container>
+    </Suspense>
   )
 }
 

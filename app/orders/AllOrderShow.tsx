@@ -3,91 +3,100 @@
 import Link from "next/link"
 import Image from "next/image"
 import moment from "moment"
+import { useState } from "react"
 import { Order } from "@prisma/client"
 import { formatPrice } from "@/utils/formatPrice"
-import Status from "@/app/components/Status"
-import { paymentLabel, paymentStatusText } from "@/utils/payments"
-import { MdAccessTimeFilled, MdDeliveryDining, MdDone } from "react-icons/md"
+import { paymentLabel } from "@/utils/payments"
+import { AutomationConfig } from "@/utils/orderStatus"
+import OrderTracker from "@/app/components/orders/OrderTracker"
+import { DeliveryBadge, PaymentBadge } from "@/app/components/orders/StatusBadges"
 
 interface AllOrderProps{
-    orders: Order[];
+  orders: Order[];
+  config: AutomationConfig;
 }
 
-const PaymentBadge = ({order}:{order: Order}) => {
-  return order.status === "complete"
-    ? <Status text="Paid" icon={MdDone} bg="bg-green-100" color="text-green-700"/>
-    : <Status text={paymentStatusText(order)} icon={MdAccessTimeFilled} bg="bg-slate-200" color="text-slate-700"/>
-}
+type Tab = "active" | "delivered" | "all"
 
-const DeliveryBadge = ({status}:{status?: string | null}) => {
-  if(status === "delivered") return <Status text="Delivered" icon={MdDone} bg="bg-green-100" color="text-green-700"/>
-  if(status === "dispatched") return <Status text="Dispatched" icon={MdDeliveryDining} bg="bg-pink-100" color="text-pink-700"/>
-  return <Status text="Processing" icon={MdAccessTimeFilled} bg="bg-slate-200" color="text-slate-700"/>
-}
+const AllOrderShow:React.FC<AllOrderProps> = ({orders, config}) => {
+  const active = orders.filter((o) => o.deliveryStatus !== "delivered")
+  const delivered = orders.filter((o) => o.deliveryStatus === "delivered")
+  const [tab, setTab] = useState<Tab>(active.length ? "active" : "all")
+  const list = tab === "active" ? active : tab === "delivered" ? delivered : orders
 
-const AllOrderShow:React.FC<AllOrderProps> = ({orders}) => {
+  const tabs: { id: Tab; label: string; count: number }[] = [
+    { id: "active", label: "On the way", count: active.length },
+    { id: "delivered", label: "Delivered", count: delivered.length },
+    { id: "all", label: "All orders", count: orders.length },
+  ]
 
   return (
-    <div className="max-w-[900px] mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-800">My Orders</h1>
-        <p className="text-slate-500 mt-1">Track the orders you have placed.</p>
-      </div>
+    <div className="mx-auto max-w-[960px]">
+      <h1 className="text-display font-bold">My orders</h1>
+      <p className="mt-1 text-ink-muted">Statuses update automatically, no need to refresh.</p>
 
-      {(!orders || orders.length === 0) ? (
-        <div className="border border-dashed border-slate-300 rounded-xl bg-white py-16 px-6 text-center">
-          <p className="text-xl font-semibold text-slate-700">You have not placed any orders yet</p>
-          <p className="text-slate-500 mt-2">When you buy something, it will show up here.</p>
-          <Link href="/" className="inline-block mt-6 px-5 py-2 rounded-md bg-purple-700 text-white font-semibold hover:opacity-90">Start shopping</Link>
+      {orders.length === 0 ? (
+        <div className="mt-8 rounded-panel bg-mist px-6 py-16 text-center">
+          <p className="font-display text-2xl font-bold">No orders yet</p>
+          <p className="mt-2 text-ink-muted">When you place an order, you can follow it here from packing to delivery.</p>
+          <Link href="/" className="btn-dark mt-6">Start shopping</Link>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
-          {orders.map((order) => {
-            const items = order.products || []
-            const itemCount = items.reduce((acc, item) => acc + (item.quantity || 0), 0)
-            return (
-              <div key={order.id} className="bg-white border border-slate-200 rounded-xl shadow-sm p-4 md:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="font-semibold text-slate-800">Order #{order.id.slice(-8).toUpperCase()}</div>
-                    <div className="text-sm text-slate-500">Placed on {moment(order.createDate).format("DD MMM YYYY, h:mm A")}</div>
-                    <div className="text-sm text-slate-500">Payment: {paymentLabel(order.paymentMethod)}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-sm text-slate-500">Total</div>
-                    <div className="text-xl font-bold text-purple-800">{formatPrice(order.amount / 100)}</div>
-                  </div>
-                </div>
+        <>
+          <div role="tablist" aria-label="Filter orders" className="mt-6 flex gap-2 overflow-x-auto">
+            {tabs.map((t) => (
+              <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${tab === t.id ? "bg-ink text-white" : "bg-mist text-ink hover:bg-mist-deep"}`}>
+                {t.label}
+                <span className={`tabular rounded-full px-1.5 text-xs ${tab === t.id ? "bg-white/20" : "bg-white"}`}>{t.count}</span>
+              </button>
+            ))}
+          </div>
 
-                <div className="flex items-center gap-2 mt-4">
-                  {items.slice(0, 4).map((item, index) => (
-                    <div key={index} className="relative h-14 w-14 rounded-md bg-slate-50 border border-slate-200 overflow-hidden">
-                      <Image
-                        src={item.selectedImg?.image || "/placeholder.svg"}
-                        alt={item.name}
-                        fill
-                        sizes="56px"
-                        className="object-contain p-1"
-                      />
+          {list.length === 0 ? (
+            <p className="mt-8 rounded-well bg-mist p-8 text-center text-ink-muted">No orders here.</p>
+          ) : (
+            <ul className="mt-6 flex flex-col gap-4">
+              {list.map((order) => {
+                const items = order.products || []
+                const count = items.reduce((acc, item) => acc + (item.quantity || 0), 0)
+                return (
+                  <li key={order.id} className="panel overflow-hidden">
+                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line bg-mist/60 px-5 py-4">
+                      <div>
+                        <Link href={`/order/${order.id}`} className="font-bold hover:underline">Order #{order.id.slice(-8).toUpperCase()}</Link>
+                        <p suppressHydrationWarning className="text-sm text-ink-muted">{moment(order.createDate).format("D MMM YYYY, h:mm A")}, {paymentLabel(order.paymentMethod)}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <PaymentBadge order={order}/>
+                        <DeliveryBadge status={order.deliveryStatus}/>
+                      </div>
                     </div>
-                  ))}
-                  {items.length > 4 && <span className="text-sm text-slate-500">+{items.length - 4} more</span>}
-                  <span className="ml-2 text-sm text-slate-500">{itemCount} {itemCount === 1 ? "item" : "items"}</span>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-100">
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <PaymentBadge order={order}/>
-                    <DeliveryBadge status={order.deliveryStatus}/>
-                  </div>
-                  <Link href={`/order/${order.id}`} className="px-4 py-2 rounded-md border border-purple-700 text-purple-700 text-sm font-semibold hover:bg-purple-50 transition">
-                    View details
-                  </Link>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+                    <div className="grid grid-cols-1 items-center gap-6 p-5 md:grid-cols-[1fr_1.3fr]">
+                      <div className="flex items-center gap-3">
+                        <div className="flex -space-x-3">
+                          {items.slice(0, 3).map((item, i) => (
+                            <div key={i} className="relative h-16 w-16 overflow-hidden rounded-field border-2 border-white bg-mist">
+                              <Image src={item.selectedImg?.image || "/placeholder.svg"} alt={item.name} fill sizes="64px" className="photo-blend object-contain p-1.5"/>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="line-clamp-1 font-semibold">{items.map((i) => i.name).join(", ")}</p>
+                          <p className="text-sm text-ink-muted">{count} {count === 1 ? "item" : "items"}, <span className="tabular font-bold text-ink">{formatPrice(order.amount / 100)}</span></p>
+                        </div>
+                      </div>
+                      <OrderTracker order={order} config={config} compact/>
+                    </div>
+                    <div className="flex justify-end border-t border-line px-5 py-3">
+                      <Link href={`/order/${order.id}`} className="btn-outline btn-sm">Order details</Link>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </>
       )}
     </div>
   )

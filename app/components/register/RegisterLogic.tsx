@@ -1,160 +1,114 @@
 "use client";
-import { redirect, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useFormik } from "formik";
 import Link from "next/link";
-import { signupSchema, UserEntity } from "./RegisterTypes";
-import Container from "../Container";
-import {AiOutlineGoogle} from "react-icons/ai";
+import { useEffect, useState } from "react";
 import axios from "axios";
-import {toast} from 'react-hot-toast';
-import {signIn} from "next-auth/react";
+import { toast } from 'react-hot-toast';
+import { signIn } from "next-auth/react";
+import { FcGoogle } from "react-icons/fc";
+import { MdCheckCircle, MdErrorOutline, MdRadioButtonUnchecked } from "react-icons/md";
+import { signupSchema } from "./RegisterTypes";
 import { SafeUser } from "@/types";
-import { useEffect } from "react";
+import AuthShell from "../auth/AuthShell";
+import PasswordInput from "../auth/PasswordInput";
 
-const initialValues = {
-  first_name: "",
-  last_name: "",
-  email: "",
-  password: "",
-};
+const initialValues = { first_name: "", last_name: "", email: "", password: "" };
 
 interface RegisterLogicProps{
-    currentUser: SafeUser | null
+  currentUser: SafeUser | null
 }
-
 
 const RegisterLogic: React.FC<RegisterLogicProps> = ({currentUser}) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextParam = searchParams?.get("next");
+  const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") && !nextParam.startsWith("/admin") ? nextParam : null;
+  const [formError, setFormError] = useState<string | null>(null)
+
   useEffect(() => {
     if(currentUser){
-      router.push("/");
+      router.push(safeNext || "/");
       router.refresh();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const { values, errors, touched, handleBlur, handleChange, handleSubmit } =
-    useFormik({
-      initialValues: initialValues,
-      validationSchema: signupSchema,
-      onSubmit: async (data) => {
-        axios.post('/api/register', { name: `${data.first_name} ${data.last_name}`.trim(), email: data.email, password: data.password }).then(() =>{
-          toast.success("Account Created")
 
-          signIn('credentials',{
-            email: data.email,
-            password: data.password,
-            redirect: false,
-          }).then((callback)=>{
-           if(callback?.ok){
-            router.push('/account');
-            router.refresh();
-            toast.success(`Welcome, ${data.first_name}!`);
-           }
-           if(callback?.error){
-            toast.error(callback.error);
-           }
-          })
-        }).catch((err:any)=> toast.error(err?.response?.data?.error || "something went wrong"))
-      },
-    });
-    if(currentUser){
-        return <p className="text-center font-bold text-purple-800 text-lg mt-20">Logged In,  Redirecting.....</p>     
-      } 
+  const { values, errors, touched, handleBlur, handleChange, handleSubmit, isSubmitting } = useFormik({
+    initialValues,
+    validationSchema: signupSchema,
+    onSubmit: async (data) => {
+      setFormError(null)
+      try {
+        await axios.post('/api/register', { name: `${data.first_name} ${data.last_name}`.trim(), email: data.email, password: data.password })
+        const callback = await signIn('credentials', { email: data.email, password: data.password, redirect: false })
+        if (callback?.ok) {
+          toast.success(`Welcome to SmartTech, ${data.first_name}`);
+          router.push(safeNext || '/account');
+          router.refresh();
+        } else {
+          router.push('/login')
+        }
+      } catch (err: any) {
+        setFormError(err?.response?.data?.error || "Your account couldn't be created. Try again.")
+      }
+    },
+  });
+
+  if(currentUser){
+    return <p className="mt-20 text-center text-lg font-semibold" role="status">You&apos;re logged in. Redirecting…</p>
+  }
+
+  const field = (id: keyof typeof initialValues, label: string, type = "text", autoComplete?: string, placeholder?: string) => {
+    const err = errors[id] && touched[id] ? errors[id] : null
+    return (
+      <div>
+        <label htmlFor={id} className="field-label">{label}</label>
+        <input id={id} name={id} type={type} value={values[id]} onChange={handleChange} onBlur={handleBlur} autoComplete={autoComplete} placeholder={placeholder}
+          className="input" aria-invalid={!!err} aria-describedby={err ? `${id}-error` : undefined}/>
+        {err && <p id={`${id}-error`} className="field-error"><MdErrorOutline/>{err}</p>}
+      </div>
+    )
+  }
+
+  const pwLong = values.password.length >= 8
+  const pwErr = errors.password && touched.password ? errors.password : null
 
   return (
-    <Container>
-        <div>
-      <div className="min-h-screen py-8">
-        <div className="max-w-md mx-auto bg-purple-100 border-[1.2px] rounded-lg shadow-lg p-8">
-          <h1 className="text-2xl text-purple-800 font-semibold text-center mb-8">Join SmartTech</h1>
-          <button
-              onClick={()=>{signIn('google')}}
-              className="flex items-center justify-center bg-purple-300 border border-gray-300 rounded-md py-2 px-4 mb-4 w-full  hover:bg-pink-300 font-semibold"
-            >
-              <AiOutlineGoogle className="mr-2 " />
-              Continue with Google
-            </button>
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label htmlFor="first_name" className="block font-bold mb-1">
-                First Name:
-              </label>
-              <input
-                type="text"
-                id="first_name"
-                name="first_name"
-                value={values.first_name}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring focus:border-blue-300"
-              />
-              {errors.first_name && touched.first_name ? (
-                <p className="text-sm text-rose-600 mt-1">{errors.first_name}</p>
-              ) : null}
-            </div>
-            <div className="mb-4">
-              <label htmlFor="last_name" className="block font-bold mb-1">
-                Last Name:
-              </label>
-              <input
-                type="text"
-                id="last_name"
-                name="last_name"
-                value={values.last_name}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring focus:border-blue-300"
-              />
-              {errors.last_name && touched.last_name ? (
-                <p className="text-sm text-rose-600 mt-1">{errors.last_name}</p>
-              ) : null}
-            </div>
-            <div className="mb-4">
-              <label htmlFor="email" className="block font-bold mb-1">
-                Email:
-              </label>
-              <input
-                type="email"
-                name="email"
-                id="email"
-                value={values.email}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring focus:border-blue-300"
-              />
-              {errors.email && touched.email ? <p className="text-sm text-rose-600 mt-1">{errors.email}</p> : null}
-            </div>
-            <div className="mb-4">
-              <label htmlFor="password" className="block font-bold mb-1">
-                Password:
-              </label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                value={values.password}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring focus:border-blue-300"
-              />
-              {errors.password && touched.password ? (
-                <p className="text-sm text-rose-600 mt-1">{errors.password}</p>
-              ) : null}
-            </div>
+    <AuthShell title="Create your account" text="It takes a minute. You'll be able to track orders and get email confirmations.">
+      <button type="button" onClick={() => signIn('google', { callbackUrl: safeNext || "/account" })} className="btn-outline btn-lg w-full">
+        <FcGoogle size={22} aria-hidden="true"/> Sign up with Google
+      </button>
+      <div className="my-6 flex items-center gap-3 text-sm text-ink-faint"><span className="h-px flex-1 bg-line"/> or with email <span className="h-px flex-1 bg-line"/></div>
 
-            <button
-              className="bg-purple-800 hover:bg-pink-600 text-white font-bold py-2 px-4 rounded-full"
-              type="submit"
-            >
-              Sign Up
-            </button>
-            <p className="text-md mt-3 ">Already have an Account? <Link className="underline text-purple-800" href='/login'> Login
-            </Link></p>
-          </form>
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        {formError && (
+          <p role="alert" className="flex items-start gap-2 rounded-field bg-bad-soft px-4 py-3 text-sm font-semibold text-bad">
+            <MdErrorOutline size={18} className="mt-0.5 shrink-0"/>
+            <span>{formError}{formError.includes("already registered") && <> <Link href="/login" className="underline">Log in instead</Link></>}</span>
+          </p>
+        )}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {field("first_name", "First name", "text", "given-name")}
+          {field("last_name", "Last name", "text", "family-name")}
         </div>
-      </div>
-    </div>
-    </Container>
-   
+        {field("email", "Email", "email", "email", "you@example.com")}
+        <div>
+          <label htmlFor="password" className="field-label">Password</label>
+          <PasswordInput id="password" name="password" value={values.password} onChange={handleChange} onBlur={handleBlur} autoComplete="new-password"
+            aria-invalid={!!pwErr} aria-describedby="password-rule"/>
+          <p id="password-rule" className={`mt-1.5 flex items-center gap-1.5 text-[13px] font-medium ${pwLong ? "text-ok" : pwErr ? "text-bad" : "text-ink-muted"}`}>
+            {pwLong ? <MdCheckCircle aria-hidden="true"/> : <MdRadioButtonUnchecked aria-hidden="true"/>} At least 8 characters
+          </p>
+        </div>
+        <button className="btn-primary btn-lg w-full" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Creating your account…" : "Create account"}
+        </button>
+        <p className="text-center text-sm text-ink-muted">
+          Already have an account? <Link className="link" href={safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : '/login'}>Log in</Link>
+        </p>
+      </form>
+    </AuthShell>
   );
 };
 

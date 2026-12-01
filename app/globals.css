@@ -2,3 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------------------------------------------------------------------------
+   SmartTech base styles
+   --------------------------------------------------------------------------- */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3 {
+    @apply font-display;
+    font-optical-sizing: auto;
+  }
+  /* prices and counts line up in columns */
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* one clear keyboard focus style everywhere (HCI: visibility, accessibility) */
+  :focus-visible {
+    outline: 3px solid theme('colors.volt.DEFAULT');
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection { background: theme('colors.volt.100'); }
+}
+
+@layer components {
+  .shell { @apply mx-auto w-full max-w-shell px-4 sm:px-6 lg:px-8; }
+
+  /* Buttons: one primary per screen, pill shape, big enough to hit (Fitts's law, 44px+) */
+  .btn {
+    @apply inline-flex min-h-[44px] select-none items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition duration-150
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-volt text-white hover:bg-volt-600 active:bg-volt-700; }
+  .btn-dark { @apply btn bg-ink text-white hover:bg-ink-soft; }
+  .btn-outline { @apply btn border border-ink/15 bg-white text-ink hover:border-ink/40 hover:bg-mist; }
+  .btn-ghost { @apply btn text-ink hover:bg-mist; }
+  .btn-light { @apply btn bg-white text-ink hover:bg-mist; }
+  .btn-danger { @apply btn bg-bad text-white hover:brightness-95; }
+  .btn-sm { @apply min-h-[36px] px-4 text-sm; }
+  .btn-lg { @apply min-h-[54px] px-8 text-base; }
+
+  .link { @apply font-semibold text-volt underline-offset-4 hover:underline; }
+
+  /* Form fields: visible labels, clear error state */
+  .field-label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+  .field-hint { @apply mt-1.5 text-xs text-ink-muted; }
+  .field-error { @apply mt-1.5 flex items-center gap-1 text-[13px] font-medium text-bad; }
+  .input {
+    @apply block min-h-[48px] w-full rounded-field border border-line bg-white px-4 text-[15px] text-ink placeholder:text-ink-faint
+           transition focus:border-volt focus:shadow-ring focus:outline-none disabled:bg-mist disabled:text-ink-faint;
+  }
+  .input[aria-invalid="true"] { @apply border-bad focus:shadow-[0_0_0_4px_rgba(217,58,63,.15)]; }
+
+  .panel { @apply rounded-well border border-line bg-white; }
+
+  /* product photos have white backgrounds; multiply lets them sit on any light tint */
+  .photo-blend { mix-blend-mode: multiply; }
+
+  .chip { @apply inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-bold; }
+}
+
+/* Respect people who turn off animations in their OS (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* MUI DataGrid (admin tables) restyled to match the rest of the site */
+.st-grid.MuiDataGrid-root {
+  border: 0;
+  font-family: inherit;
+  color: theme('colors.ink.DEFAULT');
+  --DataGrid-rowBorderColor: theme('colors.line');
+}
+.st-grid .MuiDataGrid-columnHeaders { background: theme('colors.mist.DEFAULT'); border-radius: 14px; border: 0; }
+.st-grid .MuiDataGrid-columnHeaderTitle { font-weight: 700; font-size: 13px; color: theme('colors.ink.muted'); }
+.st-grid .MuiDataGrid-cell { font-size: 14px; display: flex; align-items: center; }
+.st-grid .MuiDataGrid-cell:focus, .st-grid .MuiDataGrid-cell:focus-within,
+.st-grid .MuiDataGrid-columnHeader:focus, .st-grid .MuiDataGrid-columnHeader:focus-within { outline: none; }
+.st-grid .MuiDataGrid-row:hover { background: #faf9fd; }
+.st-grid .MuiDataGrid-footerContainer { border-top: 1px solid theme('colors.line'); }

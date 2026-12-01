@@ -1,3 +1,4 @@
+import { advanceOrderStatuses } from "@/libs/orderAutomation";
 import prisma  from "@/libs/prismadb"
 
 interface IParams{
@@ -6,6 +7,8 @@ interface IParams{
 
 export default async function getOrderById(params:IParams) {
     try {
+        // move any due orders forward first, so the page shows the current status
+        await advanceOrderStatuses()
         const {orderId} = params
         const order = await prisma.order.findUnique({
             where:{

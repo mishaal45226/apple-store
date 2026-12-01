@@ -18,7 +18,7 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const { id, status, deliveryStatus } = await request.json();
+    const { id, status, deliveryStatus, autoStatus } = await request.json();
 
     if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) {
       return NextResponse.json({ error: "Invalid order" }, { status: 400 });
@@ -37,6 +37,12 @@ export async function PUT(request: Request) {
       }
       data.deliveryStatus = deliveryStatus;
     }
+    if (autoStatus !== undefined) {
+      if (typeof autoStatus !== "boolean") {
+        return NextResponse.json({ error: "Invalid automation setting" }, { status: 400 });
+      }
+      data.autoStatus = autoStatus;
+    }
     if (Object.keys(data).length === 0) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
@@ -49,6 +55,16 @@ export async function PUT(request: Request) {
     // cash on delivery is paid when the parcel is delivered (unless you set the payment yourself)
     if (data.deliveryStatus === "delivered" && existing.paymentMethod === "cod" && data.status === undefined) {
       data.status = "complete";
+    }
+
+    // keep the tracking timeline correct when the admin changes a status by hand
+    const now = new Date();
+    if (data.status === "complete" && existing.status !== "complete") data.paidAt = now;
+    if (data.status === "pending") data.paidAt = null;
+    if (data.deliveryStatus && data.deliveryStatus !== existing.deliveryStatus) {
+      if (data.deliveryStatus === "pending") { data.dispatchedAt = null; data.deliveredAt = null; }
+      if (data.deliveryStatus === "dispatched") { data.dispatchedAt = now; data.deliveredAt = null; }
+      if (data.deliveryStatus === "delivered") { data.deliveredAt = now; if (!existing.dispatchedAt) data.dispatchedAt = now; }
     }
 
     const order = await prisma.order.update({ where: { id }, data });

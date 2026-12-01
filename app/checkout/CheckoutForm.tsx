@@ -4,17 +4,16 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { FaCcVisa, FaCcMastercard, FaLock } from "react-icons/fa";
-import Button from "../components/Button";
+import { MdArrowBack, MdErrorOutline } from "react-icons/md";
 
 interface CardPayFormProps {
   orderId: string
   chargeLabel: string   // e.g. "Rs 565,000"
-  onPaid: (orderId: string) => void
+  onPaid: (orderId: string, emailTo?: string) => void
   onBack: () => void
 }
 
-const fieldClass =
-  "w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-purple-300";
+const fieldClass = "input";
 
 // Luhn check: the standard "is this a plausible card number" test (no bank is contacted)
 const luhnOk = (num: string) => {
@@ -38,6 +37,7 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
   const [expiry, setExpiry] = useState("");
   const [cvc, setCvc] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const digits = number.replace(/\D/g, "");
   const brand = brandOf(digits);
@@ -58,14 +58,15 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = validate();
-    if (problem) return toast.error(problem);
+    setError(problem);
+    if (problem) return;
 
     setBusy(true);
     try {
       // fake processing delay so the demo feels real
       await new Promise((r) => setTimeout(r, 1200));
-      await axios.post("/api/checkout/confirm", { orderId });
-      onPaid(orderId);
+      const res = await axios.post("/api/checkout/confirm", { orderId });
+      onPaid(orderId, res.data?.emailTo);
     } catch (err: any) {
       toast.error(err?.response?.data?.error || "Your payment could not be completed");
       setBusy(false);
@@ -74,7 +75,7 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" autoComplete="off">
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      <div className="rounded-field border border-warn/30 bg-warn-soft p-4 text-sm text-warn">
         <b>Demo mode:</b> no real card is charged and nothing is sent to a bank. Use any test number such as{" "}
         <button type="button" className="font-mono underline" onClick={() => { setNumber("4242 4242 4242 4242"); setExpiry("12/34"); setCvc("123"); if (!name) setName("Demo Customer"); }}>
           4242 4242 4242 4242
@@ -82,12 +83,12 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1" htmlFor="cardname">Name on card</label>
+        <label className="field-label" htmlFor="cardname">Name on card</label>
         <input id="cardname" className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1" htmlFor="cardnumber">Card number</label>
+        <label className="field-label" htmlFor="cardnumber">Card number</label>
         <div className="relative">
           <input
             id="cardnumber"
@@ -99,7 +100,7 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
             onChange={(e) => setNumber(e.target.value.replace(/\D/g, "").slice(0, 19).replace(/(.{4})/g, "$1 ").trim())}
             autoComplete="off"
           />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint">
             {brand === "visa" ? <FaCcVisa size={28} className="text-blue-700" /> : brand === "mastercard" ? <FaCcMastercard size={28} className="text-orange-600" /> : null}
           </span>
         </div>
@@ -107,7 +108,7 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium mb-1" htmlFor="cardexp">Expiry (MM/YY)</label>
+          <label className="field-label" htmlFor="cardexp">Expiry (MM/YY)</label>
           <input
             id="cardexp"
             className={fieldClass + " font-mono"}
@@ -123,7 +124,7 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1" htmlFor="cardcvc">Security code</label>
+          <label className="field-label" htmlFor="cardcvc">Security code</label>
           <input
             id="cardcvc"
             className={fieldClass + " font-mono"}
@@ -138,12 +139,12 @@ const CardPayForm: React.FC<CardPayFormProps> = ({ orderId, chargeLabel, onPaid,
         </div>
       </div>
 
-      <div className="text-center text-sm text-slate-500 flex items-center justify-center gap-2">
-        <FaLock size={12} /> Amount to pay: <span className="font-semibold text-slate-700">{chargeLabel}</span>
-      </div>
-      <Button label={busy ? "Processing..." : `Pay ${chargeLabel}`} disabled={busy} onClick={() => {}} />
-      <button type="button" onClick={onBack} disabled={busy} className="text-sm text-purple-800 underline">
-        Back to delivery details
+      {error && <p role="alert" className="field-error -mt-1"><MdErrorOutline aria-hidden="true"/>{error}</p>}
+      <button type="submit" className="btn-primary btn-lg w-full" disabled={busy}>
+        <FaLock size={13} aria-hidden="true"/> {busy ? "Processing payment…" : `Pay ${chargeLabel}`}
+      </button>
+      <button type="button" onClick={onBack} disabled={busy} className="btn-ghost self-start">
+        <MdArrowBack aria-hidden="true"/> Back to delivery details
       </button>
     </form>
   );

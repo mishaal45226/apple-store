@@ -1,24 +1,20 @@
 import { redirect } from 'next/navigation'
-import React from 'react'
-import ManageProductsClient from '../manage-products/ManageProductsClient'
-import Container from '@/app/components/Container'
+import ManageProductsClient from './ManageProductsClient'
 import getProducts from '@/actions/getProducts'
 import { getCurrentUser } from '@/actions/getCurrentUser'
-import Nulldata from '@/app/components/NullData'
+
+export const dynamic = "force-dynamic";
 
 const ManageProducts = async() => {
-
-  const products = await getProducts({category:null})
   const currentUser = await getCurrentUser()
-
   if(!currentUser || currentUser.role!== 'ADMIN'){
     redirect('/account')
   }
+  const products = await getProducts({category:null})
+
   return (
-    <div className='pt-8'>
-      <Container>
+    <div className='p-4 sm:p-6 lg:p-10'>
       <ManageProductsClient products={products}/>
-      </Container>
     </div>
   )
 }

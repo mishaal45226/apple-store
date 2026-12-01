@@ -1,51 +1,68 @@
 "use client";
 
-import { CartProductType, SelectedImgType } from "@/app/product/[productId]/ProductDetails";
 import Image from "next/image";
-
+import { useState } from "react";
+import { CartProductType, SelectedImgType } from "@/app/product/[productId]/ProductDetails";
 
 interface ProductImageProps{
  cartProduct:CartProductType,
  product:any,
  handleColorSelect: (value: SelectedImgType) => void
-
 }
 
-const ProductImage:React.FC<ProductImageProps> = ({cartProduct,product,handleColorSelect,}) => {
-  // the thumbnail strip is only useful when there is more than one photo/color to choose from
-  const hasManyImages = (product.images?.length ?? 0) > 1
+// Large photo plus one thumbnail per colour. Clicking a thumbnail also selects that colour,
+// so the photo and the selected colour always match.
+const ProductImage:React.FC<ProductImageProps> = ({cartProduct, product, handleColorSelect}) => {
+  const images: SelectedImgType[] = product.images || []
+  const hasMany = images.length > 1
+  // some catalogue photos are very small (under 400px); show those smaller so they stay sharp
+  const [lowRes, setLowRes] = useState<Record<string, boolean>>({})
+  const current = cartProduct.selectedImg.image || "/placeholder.svg"
 
   return (
-    <div className="grid grid-cols-6 gap-2 h-full max-h-[500px] min-h-[300px] sm:min-h-[400px]">
-     {hasManyImages && (
-       <div className="flex flex-col items-center justify-center gap-4 cursor-pointer border h-full max-h-[500px]  min-h-[300px] sm:min-h-[400px]"
-       >
-          {product.images.map((image: SelectedImgType) => {
-              return (
-               <div key={image.color} onClick={() =>
-               handleColorSelect(image)}
-               className={`relative w-[80%] aspect-square rounded border-teal-300
-               ${cartProduct.selectedImg.color === image.color ? "border-[1.5px]" : "border-none"}
-               `}
-               >
-                  <Image
-                  src={image.image}
-                  alt={image.color}
-                  fill className="object-contain"
-                  />
-              </div>
-             );
+    <div className="flex flex-col-reverse gap-3 md:flex-row">
+      {hasMany && (
+        <div className="-m-1 flex gap-3 overflow-x-auto p-1 md:flex-col" role="group" aria-label="Colours">
+          {images.map((image) => {
+            const active = cartProduct.selectedImg.color === image.color
+            return (
+              <button
+                type="button"
+                key={image.color}
+                onClick={() => handleColorSelect(image)}
+                aria-label={`Show ${image.color}`}
+                aria-pressed={active}
+                className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-field bg-mist transition
+                  ${active ? "ring-2 ring-volt ring-offset-2" : "opacity-80 hover:opacity-100"}`}
+              >
+                <Image src={image.image} alt="" fill sizes="80px" className="photo-blend object-contain p-2"/>
+              </button>
+            );
           })}
-       </div>
-     )}
-     <div className={`relative aspect-square ${hasManyImages ? "col-span-5" : "col-span-6"}`}>
+        </div>
+      )}
+      {/* The square photo sits inside a plain wrapper. A square-ratio box placed directly in a flex row
+          gets stretched taller than it is wide by the browser and overlapped the specs below. */}
+      <div className="min-w-0 md:flex-1">
+      <div className="relative aspect-square w-full overflow-hidden rounded-panel bg-mist">
         <Image
-        src={cartProduct.selectedImg.image || "/placeholder.svg"}
-        alt={cartProduct.name}
-        fill
-        className="w-full h-full object-contain max-h-[500px]  min-h-[300px] sm:min-h-[400px]"
+          key={cartProduct.selectedImg.image}
+          src={current}
+          onLoad={(e) => {
+            const w = (e.currentTarget as HTMLImageElement).naturalWidth
+            if (w && w < 400) setLowRes((m) => ({ ...m, [current]: true }))
+          }}
+          alt={`${cartProduct.name}${cartProduct.selectedImg.color ? ` in ${cartProduct.selectedImg.color}` : ""}`}
+          fill
+          priority
+          sizes="(max-width: 1024px) 100vw, 55vw"
+          className={`photo-blend animate-pop-in object-contain ${lowRes[current] ? "p-[24%]" : "p-[10%]"}`}
         />
-     </div>
+        {cartProduct.selectedImg.color && (
+          <span className="absolute bottom-4 left-4 rounded-full bg-white/80 px-3 py-1.5 text-[13px] font-bold backdrop-blur">{cartProduct.selectedImg.color}</span>
+        )}
+      </div>
+      </div>
     </div>
   )
 }

@@ -1,16 +1,12 @@
 interface ChildrenProps{
     children: React.ReactNode
+    className?: string
 }
 
-const Container:React.FC<ChildrenProps> = ({children}) => {
+// Same page width and side padding everywhere
+const Container:React.FC<ChildrenProps> = ({children, className}) => {
   return (
-    <div className="
-     max-w-[1920px]
-     mx-auto
-     xl:px-20
-     md:px-2
-     px-4
-    ">
+    <div className={`shell ${className || ""}`}>
         {children}
     </div>
   )

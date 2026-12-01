@@ -1,15 +1,13 @@
+import { Suspense } from "react"
 import { getCurrentUser } from "@/actions/getCurrentUser"
-import Container from "../components/Container"
 import LoginLogic from "./LoginLogic"
-
-
 
 const Login = async() => {
   const currentUser = await getCurrentUser();
   return (
-    <Container>
-      <LoginLogic currentUser={currentUser}></LoginLogic>
-    </Container>
+    <Suspense>
+      <LoginLogic currentUser={currentUser}/>
+    </Suspense>
   )
 }
 

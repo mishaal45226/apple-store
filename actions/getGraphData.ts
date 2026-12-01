@@ -1,6 +1,5 @@
 import prisma from "@/libs/prismadb";
 import moment from "moment";
-import { object } from "yup";
 
 export default async function getGraphData() {
     try {
@@ -31,7 +30,6 @@ export default async function getGraphData() {
 
         while (currentDate <= endDate){
             const day = currentDate.format('dddd');
-            console.log("day<<<", day, currentDate);
 
             aggregateData[day] = {
                 day,
@@ -44,7 +42,7 @@ export default async function getGraphData() {
         result.forEach((entry) => {
             const day = moment(entry.createDate).format("dddd");
             const amount = (entry._sum.amount || 0) / 100;
-            aggregateData[day].totalAmount += amount;
+            if (aggregateData[day]) aggregateData[day].totalAmount += amount;
         });
 
         const formattedData = Object.values(aggregateData).sort((a,b) =>
@@ -53,6 +51,8 @@ export default async function getGraphData() {
 
         return formattedData;
     } catch (error:any) {
-        throw new Error(error);
+        // never break the dashboard because of the chart
+        console.error("getGraphData error:", error?.message || error)
+        return [] as { day: string; date: string; totalAmount: number }[]
     }
 }

@@ -1,40 +1,34 @@
 'use client';
 
-import { useState,useEffect,useCallback } from "react";
-import Heading from "@/app/components/Heading";
-import CustomCheckBox from "@/app/components/inputs/CustomCheckBox";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
-import { Categories } from "@/utils/Categories";
-import CategoryInput from "@/app/components/inputs/CategoryInput";
-import { colors } from "@/utils/Colors";
-import SelectColor from "@/app/components/inputs/SelectColor";
 import { toast } from "react-hot-toast";
-import Input from "@/app/components/inputs/Input";
-import TextArea from "@/app/components/inputs/TextArea";
-import Button from "@/app/components/Button";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { error } from "console";
-
-
-
-
+import Link from "next/link";
+import { MdErrorOutline } from "react-icons/md";
+import { Categories, categoryName } from "@/utils/Categories";
+import { colors } from "@/utils/Colors";
+import { formatPrice } from "@/utils/formatPrice";
+import CategoryInput from "@/app/components/inputs/CategoryInput";
+import SelectColor from "@/app/components/inputs/SelectColor";
+import Input from "@/app/components/inputs/Input";
+import TextArea from "@/app/components/inputs/TextArea";
+import AdminHeader from "@/app/components/admin/AdminHeader";
 
 export type ImageType = {
-  color:string,
+  color: string,
   colorCode: string,
   image: File | null,
 }
 export type UploadedImageType = {
-  color:string,
+  color: string,
   colorCode: string,
   image: string,
 }
 
-
-
 // Resizes an image in the browser and returns it as a small JPEG data URL
-const fileToResizedDataUrl = (file: File, maxSize = 600, quality = 0.7): Promise<string> =>
+const fileToResizedDataUrl = (file: File, maxSize = 800, quality = 0.8): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read the file'));
@@ -58,186 +52,163 @@ const fileToResizedDataUrl = (file: File, maxSize = 600, quality = 0.7): Promise
     reader.readAsDataURL(file);
   });
 
+const Section = ({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) => (
+  <section className="rounded-well bg-white p-6 ring-1 ring-line">
+    <h2 className="font-display text-xl font-bold">{title}</h2>
+    {text && <p className="mt-1 text-sm text-ink-muted">{text}</p>}
+    <div className="mt-5">{children}</div>
+  </section>
+)
+
 const AddProductForm = () => {
   const router = useRouter();
-    const [isLoading, setIsLoading] = useState(false);
-    const [images,setImages] = useState<ImageType[]|null>();
-    const [isProductCreated, setIsProductCreated] = useState(false);
-    // REACT HOOK FORM WORKING
-    const { register, handleSubmit,setValue,watch,reset,formState:{errors} } = useForm<FieldValues>({
-      defaultValues:{
-        name: "",
-        description: "",
-        brand: "Apple",
-        category: "",
-        inStock: false,
-        images: [],
-        price: "",
+  const [isLoading, setIsLoading] = useState(false);
+  const [images, setImages] = useState<ImageType[] | null>(null);
+  const [isProductCreated, setIsProductCreated] = useState(false);
+  const [extraErrors, setExtraErrors] = useState<{ category?: string; images?: string }>({})
+
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FieldValues>({
+    defaultValues: { name: "", description: "", brand: "Apple", category: "", inStock: true, images: [], price: "" }
+  });
+
+  const setCustomValue = useCallback((id: string, value: any) => {
+    setValue(id, value, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+  }, [setValue]);
+
+  useEffect(() => { setCustomValue('images', images) }, [images, setCustomValue]);
+
+  useEffect(() => {
+    if (isProductCreated) {
+      reset();
+      setImages(null);
+      const t = setTimeout(() => setIsProductCreated(false), 50)
+      return () => clearTimeout(t)
+    }
+  }, [isProductCreated, reset])
+
+  const category = watch('category');
+  const name = watch('name');
+  const price = watch('price');
+  const inStock = watch('inStock');
+
+  const addImageToState = useCallback((value: ImageType) => {
+    setImages((prev) => [...(prev || []).filter((i) => i.color !== value.color), value]);
+    setExtraErrors((e) => ({ ...e, images: undefined }))
+  }, [])
+
+  // (this used to keep removed photos by mistake; it now really removes them)
+  const removeImageFromState = useCallback((value: ImageType) => {
+    setImages((prev) => (prev ? prev.filter((item) => item.color !== value.color) : prev));
+  }, [])
+
+  const previewUrl = useMemo(() => {
+    const first = images?.find((i) => i.image)
+    return first?.image ? URL.createObjectURL(first.image) : null
+  }, [images])
+
+  const onSubmit: SubmitHandler<FieldValues> = async (data) => {
+    const problems: typeof extraErrors = {}
+    if (!data.category) problems.category = "Choose a category"
+    if (!data.images || data.images.filter((i: any) => i.image).length === 0) problems.images = "Tick at least one colour and add its photo"
+    setExtraErrors(problems)
+    if (Object.keys(problems).length) {
+      document.getElementById(problems.category ? "category-group" : "colours-group")?.scrollIntoView({ behavior: "smooth", block: "center" })
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const uploadedImages: UploadedImageType[] = []
+      for (const item of data.images) {
+        if (item.image) uploadedImages.push({ ...item, image: await fileToResizedDataUrl(item.image) });
       }
-    });
-    
-        
-        const onSubmit :SubmitHandler<FieldValues> = async (data) => {
-          console.log("data",data);
-          let uploadedImages:UploadedImageType[] = []
+      await axios.post('/api/product', { ...data, images: uploadedImages })
+      toast.success(`${data.name} added to the shop`);
+      setIsProductCreated(true);
+      router.refresh();
+    } catch (error: any) {
+      toast.error(error?.message?.includes("image") ? error.message : "The product couldn't be saved. Check the details and try again.")
+    }
+    setIsLoading(false)
+  };
 
-          if(!data.category){
-            return toast.error("Category is not selected");
-          }
-          if(!data.images || data.images.length === 0){
-            return toast.error("No selected image")
-          }
+  const selectedCount = images?.filter((i) => i.image).length || 0
 
-          const handleImageUploads = async () => {
-            toast('Creating Product, Please wait...')
-            try {
-              for (const item of data.images) {
-                if (item.image) {
-                  const dataUrl = await fileToResizedDataUrl(item.image);
-                  uploadedImages.push({ ...item, image: dataUrl });
-                }
-              }
-              return true;
-            } catch (error) {
-              console.log("Error handling image uploads", error)
-              toast.error((error as any)?.message || 'An error in handling image upload')
-              return false;
-            }
-          };
-          const uploadOk = await handleImageUploads();
-          if (!uploadOk) return;
-          const productData ={...data, images:uploadedImages}
-          console.log("productData", productData);
-          axios.post('/api/product', productData).then(() => {
-            toast.success("Product was Created");
-            setIsProductCreated(true);
-            router.refresh();
-          }).catch((error) => {
-            toast.error('Something went wrong to save data into MongoDB')
-          }).finally(() =>{
-            setIsLoading(false);
-          })
-        };
+  return (
+    <div>
+      <AdminHeader title="Add a product" text="Fill in the details, pick the colours you sell and add a photo for each. The preview shows how it will look in the shop.">
+        <Link href="/admin/manage-products" className="btn-outline">Cancel</Link>
+      </AdminHeader>
 
-  
-      useEffect(() => {
-        setCustomValue('images', images)
-      }, [images]);
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
+        <div className="flex flex-col gap-6">
+          <Section title="Basic details">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <Input id="name" label="Product name" placeholder="e.g. iPhone 18 Pro" disabled={isLoading} register={register} errors={errors} required errorText="Enter the product name"/>
+              </div>
+              <Input id="price" label="Price in rupees" type="number" min={1} placeholder="e.g. 565000" disabled={isLoading} register={register} errors={errors} required hint="Numbers only, no commas" errorText="Enter a price above 0"/>
+              <div>
+                <label htmlFor="brand" className="field-label">Brand</label>
+                <input id="brand" className="input" value="Apple" readOnly aria-describedby="brand-hint"/>
+                <p id="brand-hint" className="field-hint">This shop sells Apple products only</p>
+              </div>
+              <div className="md:col-span-2">
+                <TextArea id="description" label="Description" disabled={isLoading} register={register} errors={errors} required
+                  placeholder={"One line about the product.\n\nKey specifications\n• Display: ...\n• Chip: ..."}
+                  hint="Start with one short line. Lines that start with • and contain ':' appear as a specifications table."
+                  errorText="Write a short description"/>
+              </div>
+            </div>
+          </Section>
 
-      useEffect(()=>{
-        if(isProductCreated){
-          reset();
-          setImages(null);
-          setIsProductCreated(false);
-        }
-      },[isProductCreated])
-      // Here, watch('category') retrieves the current value of the 'category' field from the form state managed by React Hook Form.
-      const category = watch('category');
-      const setCustomValue = (id:string , value:any) => {
-        setValue(id, value,{
-          shouldValidate: true,
-          shouldDirty: true,
-          shouldTouch: true
-        });
-      };
+          <Section title="Category">
+            <div id="category-group" role="radiogroup" aria-label="Category" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {Categories.filter((c) => c.label !== 'All').map((item) => (
+                <CategoryInput key={item.label} onClick={(c) => { setCustomValue('category', c); setExtraErrors((e) => ({ ...e, category: undefined })) }}
+                  selected={category === item.label} icon={item.icon} label={item.label} name={item.name}/>
+              ))}
+            </div>
+            {extraErrors.category && <p className="field-error"><MdErrorOutline/>{extraErrors.category}</p>}
+          </Section>
 
-      const addImageToState = useCallback((value:ImageType) => {
-          setImages((prev) =>{
-          if(!prev){
-            return[value];
-          }
-          return[...prev,value];
-          });
-        }, [], )
-
-      const removeImageFromState = useCallback((value: ImageType) => {
-          setImages((prev) => {
-            if(prev){
-              const filteredImages = prev.filter((item) => item.color !== value.color)
-            }
-            return prev;
-          })
-        },
-        [],
-      )
-      
-  return <>
-  <Heading title="Add a Product" center />
-    <Input 
-    id="name"
-    label="Name"
-    disabled={isLoading}
-    register={register}
-    errors={errors}
-    required
-    />
-    <Input 
-    id="price"
-    label="Price (PKR)"
-    disabled={isLoading}
-    register={register}
-    errors={errors}
-    required
-    type="number"
-    />
-    <Input 
-    id="brand"
-    label="Brand"
-    disabled={isLoading}
-    register={register}
-    errors={errors}
-    required
-    />
-    <TextArea 
-    id="description"
-    label="Description"
-    disabled={isLoading}
-    register={register}
-    errors={errors}
-    required
-    />
-    <CustomCheckBox id="inStock" register={register} label="This Product is in stock"/>
-    <div className="w-full font-medium">
-      <div className="mb-2 font-semibold">Select a Category</div>
-      <div className=" grid grid-cols-2 md:grid-cols-3 max-h[50vh] overflow-y-auto gap-3">
-       {Categories.map((item) =>{
-        if(item.label === 'All'){
-          return null;
-        }
-        return(
-         <div key={item.label} className="col-span ">
-        <CategoryInput 
-        onClick={(category) => setCustomValue('category',category)}
-        selected={category === item.label}
-        icon={item.icon}
-        label={item.label}
-        />
+          <Section title="Colours and photos" text="Tick each colour you sell and add one photo for it. Colours without a photo are not saved.">
+            <div id="colours-group" className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {colors.map((item) => (
+                <SelectColor key={item.color} item={item} addImageToState={addImageToState} removeImageFromState={removeImageFromState} isProductCreated={isProductCreated}/>
+              ))}
+            </div>
+            {extraErrors.images && <p className="field-error"><MdErrorOutline/>{extraErrors.images}</p>}
+          </Section>
         </div>
-        );
-       })}
-      </div>
+
+        <aside className="flex h-fit flex-col gap-4 xl:sticky xl:top-8">
+          <div className="rounded-well bg-white p-5 ring-1 ring-line">
+            <p className="text-sm font-bold text-ink-muted">Shop preview</p>
+            <div className="relative mt-3 aspect-square overflow-hidden rounded-well bg-mist">
+              {previewUrl
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={previewUrl} alt="" className="photo-blend h-full w-full object-contain p-[12%]"/>
+                : <div className="grid h-full place-items-center px-6 text-center text-sm text-ink-faint">Your first photo appears here</div>}
+              {!inStock && <span className="chip absolute left-3 top-3 bg-ink text-white">Sold out</span>}
+            </div>
+            <p className="mt-3 text-[15px] font-bold">{name || "Product name"}</p>
+            <p className="text-xs text-ink-muted">{category ? categoryName(category) : "No category yet"}, {selectedCount} {selectedCount === 1 ? "colour" : "colours"}</p>
+            <p className="tabular mt-2 text-lg font-extrabold">{Number(price) > 0 ? formatPrice(Number(price)) : "Rs —"}</p>
+          </div>
+
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-well bg-white p-5 ring-1 ring-line">
+            <span><span className="block font-bold">In stock</span><span className="text-sm text-ink-muted">Customers can buy it right away</span></span>
+            <input type="checkbox" {...register("inStock")} className="h-5 w-5 accent-volt"/>
+          </label>
+
+          <button type="submit" className="btn-primary btn-lg w-full" disabled={isLoading}>
+            {isLoading ? "Saving product…" : "Add product to shop"}
+          </button>
+        </aside>
+      </form>
     </div>
-    <div className="w-full flex flex-col flex-wrap gap-4">
-      <div>
-      <div className="font-bold">
-      Select the available product colors and upload their images.
-      </div>
-      <div className="text-sm text-rose-700">
-      You must upload image for each of the color selected otherwise your seclection will be ignore
-      </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-         {colors.map((item, index) =>{
-         return <SelectColor key={index} item={item} addImageToState={addImageToState} removeImageFromState={removeImageFromState}
-         isProductCreated= {false}
-         />
-         })}
-      </div>
-    </div>
-    <Button label={isLoading?"Loading...":"Add Product"}
-    onClick={handleSubmit(onSubmit)}
-    />
-  </>
+  )
 }
 
 export default AddProductForm;

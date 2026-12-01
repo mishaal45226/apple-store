@@ -1,137 +1,126 @@
 import { CartProductType } from "@/app/product/[productId]/ProductDetails";
 import { createContext, useContext, useEffect } from "react";
 import { useState, useCallback } from "react";
-import {toast} from 'react-hot-toast';
+import { toast } from 'react-hot-toast';
 
 type CartContextType = {
     cartTotalQty : number;
     cartTotalAmount: number;
     cartProducts : CartProductType[] | null;
-    handleAddProductToCart: (product:CartProductType) => void;
+    handleAddProductToCart: (product:CartProductType, opts?: { silent?: boolean }) => void;
     handleRemoveProductFromCart :(product:CartProductType) => void;
     handleCartQtyIncrease:(product:CartProductType) => void;
     handleCartQtyDecrease:(product:CartProductType) => void;
     handleClearCart:() => void;
+    restoreCart:(items: CartProductType[] | null) => void;
     paymentIntent: string| null;
     handleSetPaymentIntent:(val: string|null) => void;
-    
 }
 
-// this interface excepts any type of props
 interface Props{
     [propName:string]:any
 }
 
+const CART_KEY = 'MKPurchasesEshop'
+const MAX_QTY = 99
+
 export const CartContext = createContext<CartContextType | null> (null);
+
+const save = (items: CartProductType[] | null) => {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(items)) } catch {}
+}
 
 export const CartContextProvider = (props: Props) =>{
     const [cartTotalQty, setCartTotalQty] = useState(0);
     const [cartTotalAmount, setCartTotalAmount] = useState(0);
     const [cartProducts, setCartProducts] = useState<CartProductType[] | null>(null)
-    const[paymentIntent, setPaymentIntent]=useState<string|null>(null);
- 
-    useEffect(() =>{
-        const cartItems:any =  localStorage.getItem('MKPurchasesEshop');
-         const cProducts:CartProductType[]|null =JSON.parse(cartItems);
-        //  for stripe payments to get paymentintent for local storage
-         const MKPurchasesPaymentIntent:any =localStorage.getItem('MKPurchasesPaymentIntent')
-         const paymentIntent:string|null = JSON.parse(MKPurchasesPaymentIntent)
+    const [paymentIntent, setPaymentIntent] = useState<string|null>(null);
 
-         setCartProducts(cProducts);
-         setPaymentIntent(paymentIntent);
+    useEffect(() =>{
+        try {
+            const cProducts: CartProductType[] | null = JSON.parse(localStorage.getItem(CART_KEY) || 'null');
+            const pi: string | null = JSON.parse(localStorage.getItem('MKPurchasesPaymentIntent') || 'null')
+            setCartProducts(Array.isArray(cProducts) ? cProducts : null);
+            setPaymentIntent(pi);
+        } catch {
+            setCartProducts(null)
+        }
     }, [])
 
-// this useEffect Manages subtotal for a cartpage
+    // totals for the header badge and the cart page
     useEffect(()=>{
-        const getTotals=()=>{
-            if(cartProducts){
-                  const {total, qty} = cartProducts?.reduce((acc,item)=>{
-                  const itemTotal = item.price * item.quantity
-                    acc.total += itemTotal;
-                    acc.qty += item.quantity;
-                    return acc;
-                },{
-                    total:0,
-                    qty:0
-                });
-                setCartTotalQty(qty);
-                setCartTotalAmount(total);
-            }
-       };
-       getTotals();
+        const list = cartProducts || []
+        const { total, qty } = list.reduce((acc, item) => {
+            acc.total += item.price * item.quantity;
+            acc.qty += item.quantity;
+            return acc;
+        }, { total: 0, qty: 0 });
+        setCartTotalQty(qty);
+        setCartTotalAmount(total);
     },[cartProducts])
- 
-    const handleAddProductToCart = useCallback((product:CartProductType) => {
-        // Side effects (toast, localStorage) must NOT live inside a setState callback:
-        // React runs those twice in development, which showed the message two times.
-        const updatedCart = cartProducts ? [...cartProducts, product] : [product];
-        setCartProducts(updatedCart);
-        localStorage.setItem('MKPurchasesEshop', JSON.stringify(updatedCart));
-        toast.success("Product is added to cart", { id: "cart-added" });
-    },
-    [cartProducts])
 
-    const handleRemoveProductFromCart = useCallback((product: CartProductType) => {
-        if (cartProducts) {
-            const updatedProducts = cartProducts.filter((item) => item.id !== product.id);
-            setCartProducts(updatedProducts);
-            toast.success("Product Removed");
-            localStorage.setItem('MKPurchasesEshop', JSON.stringify(updatedProducts));
+    const update = useCallback((items: CartProductType[] | null) => {
+        setCartProducts(items)
+        save(items)
+    }, [])
+
+    // Adding the same product again increases its quantity instead of creating a duplicate line.
+    const handleAddProductToCart = useCallback((product:CartProductType, opts?: { silent?: boolean }) => {
+        const list = cartProducts ? [...cartProducts] : []
+        const i = list.findIndex((item) => item.id === product.id)
+        if (i > -1) {
+            const qty = Math.min(MAX_QTY, list[i].quantity + product.quantity)
+            list[i] = { ...list[i], quantity: qty, selectedImg: product.selectedImg }
+            update(list)
+            if (!opts?.silent) toast.success(`${product.name}: quantity is now ${qty}`, { id: "cart-added" })
+            return
         }
-    }, [cartProducts]);
-    
+        update([...list, product])
+        if (!opts?.silent) toast.success(`Added ${product.name}${product.selectedImg?.color ? ` (${product.selectedImg.color})` : ""} to your cart`, { id: "cart-added" });
+    }, [cartProducts, update])
+
+    // Removing shows an Undo button for a few seconds (HCI: easy reversal of actions)
+    const handleRemoveProductFromCart = useCallback((product: CartProductType) => {
+        if (!cartProducts) return
+        const before = cartProducts
+        update(cartProducts.filter((item) => item.id !== product.id));
+        toast((t) => (
+            <span className="flex items-center gap-3">
+                Removed {product.name}
+                <button
+                    className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold hover:bg-white/25"
+                    onClick={() => { update(before); toast.dismiss(t.id); toast.success("Item restored", { id: "cart-restore" }) }}
+                >
+                    Undo
+                </button>
+            </span>
+        ), { id: "cart-removed", duration: 5000 });
+    }, [cartProducts, update]);
 
     const handleCartQtyIncrease = useCallback((product:CartProductType)=>{
-        let updatedCart;
-     if(product.quantity === 99){
-        return toast.error("Whoops, you've hit the maximum limit.");
-     }
+        if (product.quantity >= MAX_QTY) return toast.error(`You can order up to ${MAX_QTY} of one item`);
+        if (!cartProducts) return
+        update(cartProducts.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item))
+    },[cartProducts, update]);
 
-     if(cartProducts){
-        updatedCart=[...cartProducts]
-        const existingIndex = cartProducts.findIndex((item)=>item.id === product.id);
-        // The findIndex method is used to find the index of the first element in the array that satisfies the given condition (item.id === product.id). If an element with the same id as the product being added is found in the cartProducts array, existingIndex will hold the index of that element. If not found, existingIndex will be -1.
-     if(existingIndex > -1){
-        updatedCart[existingIndex].quantity = ++updatedCart[existingIndex].quantity
-     }
-     setCartProducts(updatedCart)
-     localStorage.setItem('MKPurchasesEshop',JSON.stringify(updatedCart));
-     }
-    },[cartProducts]);
-   
     const handleCartQtyDecrease = useCallback((product:CartProductType)=>{
-        let updatedCart;
-     if(product.quantity === 1){
-        return toast.error("Ooops Minimum Reached.");
-     }
-
-     if(cartProducts){
-        updatedCart=[...cartProducts]
-        // If it finds an item with an id that matches the product's id, it returns the index of that item in the items array.
-        const existingIndex = cartProducts.findIndex((item)=>item.id === product.id);
-     if(existingIndex > -1){
-        updatedCart[existingIndex].quantity = --updatedCart[existingIndex].quantity
-     }
-     setCartProducts(updatedCart)
-     localStorage.setItem('MKPurchasesEshop',JSON.stringify(updatedCart));
-     }
-    },[cartProducts]);
+        if (product.quantity <= 1) return
+        if (!cartProducts) return
+        update(cartProducts.map((item) => item.id === product.id ? { ...item, quantity: item.quantity - 1 } : item))
+    },[cartProducts, update]);
 
     const handleClearCart = useCallback(()=>{
-     setCartProducts(null)
-     setCartTotalQty(0)
-     localStorage.setItem('MKPurchasesEshop',JSON.stringify(null));
+        update(null)
+    },[update])
 
-    },[cartProducts])
+    const restoreCart = useCallback((items: CartProductType[] | null) => update(items), [update])
 
-    // use to store payment intent in localstorage
     const handleSetPaymentIntent = useCallback((val:string|null)=>{
-    setPaymentIntent(val);
-    localStorage.setItem('MKPurchasesPaymentIntent',JSON.stringify(val));
-    },[paymentIntent]);
+        setPaymentIntent(val);
+        try { localStorage.setItem('MKPurchasesPaymentIntent', JSON.stringify(val)) } catch {}
+    },[]);
 
     const value = {
-
         cartTotalQty,
         cartTotalAmount,
         cartProducts,
@@ -140,6 +129,7 @@ export const CartContextProvider = (props: Props) =>{
         handleCartQtyIncrease,
         handleCartQtyDecrease,
         handleClearCart,
+        restoreCart,
         paymentIntent,
         handleSetPaymentIntent,
     }
@@ -148,10 +138,8 @@ export const CartContextProvider = (props: Props) =>{
 
 export const useCart = () =>{
   const context = useContext(CartContext);
-
   if(context === null){
     throw new Error("useCart must be used within a CartContextProvider")
   }
-
-   return context;
+  return context;
 }

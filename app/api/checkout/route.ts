@@ -4,6 +4,7 @@ import prisma from "@/libs/prismadb"
 import { getCurrentUser } from "@/actions/getCurrentUser"
 import { CheckoutError, buildItems, parseDelivery } from "@/libs/checkout"
 import { isPaymentMethod, isWallet, maskNumber, normalizePkMobile } from "@/utils/payments"
+import { sendOrderConfirmation } from "@/libs/email"
 
 // Creates the order for every payment method (card, EasyPaisa, JazzCash, cash on delivery).
 // Card payments are a DEMO: no card data is received and no payment provider is called.
@@ -63,9 +64,21 @@ export async function POST(request: Request) {
     }
 
     const order = await prisma.order.create({
-      data: { ...baseData, paymentIntentId: `${method}_${randomUUID()}` },
+      data: { ...baseData, autoStatus: true, paymentIntentId: `${method}_${randomUUID()}` },
     })
-    return NextResponse.json({ orderId: order.id, demo: method === "card" || isWallet(method) ? true : undefined })
+
+    // Cash on delivery is placed right away, so the confirmation email goes out now.
+    // Card and wallet orders get their email after the payment is confirmed (api/checkout/confirm).
+    let email: { sent: boolean; to?: string } | undefined
+    if (method === "cod") {
+      email = await sendOrderConfirmation(order.id, currentUser)
+    }
+    return NextResponse.json({
+      orderId: order.id,
+      demo: method === "card" || isWallet(method) ? true : undefined,
+      emailSent: email?.sent,
+      emailTo: email?.sent ? email.to : undefined,
+    })
   } catch (e: any) {
     if (e instanceof CheckoutError) {
       return NextResponse.json({ error: e.message }, { status: e.status })
