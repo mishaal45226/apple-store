@@ -1,0 +1,64 @@
+category,brand,product,color,one_photo_for_all_colors,photo_for_this_color
+Phone,Apple,"iPhone 18 Pro",Black,iphone-18-pro.jpg,iphone-18-pro--black.jpg
+Phone,Apple,"iPhone 18 Pro",Silver,iphone-18-pro.jpg,iphone-18-pro--silver.jpg
+Phone,Apple,"iPhone 18 Pro",Glacier,iphone-18-pro.jpg,iphone-18-pro--glacier.jpg
+Phone,Apple,"iPhone 18 Pro",Burgundy,iphone-18-pro.jpg,iphone-18-pro--burgundy.jpg
+Phone,Apple,"iPhone 18 Pro Max",Black,iphone-18-pro-max.jpg,iphone-18-pro-max--black.jpg
+Phone,Apple,"iPhone 18 Pro Max",Silver,iphone-18-pro-max.jpg,iphone-18-pro-max--silver.jpg
+Phone,Apple,"iPhone 18 Pro Max",Glacier,iphone-18-pro-max.jpg,iphone-18-pro-max--glacier.jpg
+Phone,Apple,"iPhone 18 Pro Max",Burgundy,iphone-18-pro-max.jpg,iphone-18-pro-max--burgundy.jpg
+Phone,Apple,"iPhone Air",Sky Blue,iphone-air.jpg,iphone-air--sky-blue.jpg
+Phone,Apple,"iPhone Air",Light Gold,iphone-air.jpg,iphone-air--light-gold.jpg
+Phone,Apple,"iPhone Air",White,iphone-air.jpg,iphone-air--white.jpg
+Phone,Apple,"iPhone Air",Space Black,iphone-air.jpg,iphone-air--space-black.jpg
+Phone,Apple,"iPhone 17 Pro Max",Cosmic Orange,iphone-17-pro-max.jpg,iphone-17-pro-max--cosmic-orange.jpg
+Phone,Apple,"iPhone 17 Pro Max",Deep Blue,iphone-17-pro-max.jpg,iphone-17-pro-max--deep-blue.jpg
+Phone,Apple,"iPhone 17 Pro Max",Silver,iphone-17-pro-max.jpg,iphone-17-pro-max--silver.jpg
+Phone,Apple,"iPhone 17 Pro",Cosmic Orange,iphone-17-pro.jpg,iphone-17-pro--cosmic-orange.jpg
+Phone,Apple,"iPhone 17 Pro",Deep Blue,iphone-17-pro.jpg,iphone-17-pro--deep-blue.jpg
+Phone,Apple,"iPhone 17 Pro",Silver,iphone-17-pro.jpg,iphone-17-pro--silver.jpg
+Phone,Apple,"iPhone 17",Black,iphone-17.jpg,iphone-17--black.jpg
+Phone,Apple,"iPhone 17",White,iphone-17.jpg,iphone-17--white.jpg
+Phone,Apple,"iPhone 17",Mist Blue,iphone-17.jpg,iphone-17--mist-blue.jpg
+Phone,Apple,"iPhone 17",Sage,iphone-17.jpg,iphone-17--sage.jpg
+Phone,Apple,"iPhone 17",Lavender,iphone-17.jpg,iphone-17--lavender.jpg
+Laptop,Apple,"MacBook Air 13-inch (M5)",Midnight,macbook-air-13-inch-m5.jpg,macbook-air-13-inch-m5--midnight.jpg
+Laptop,Apple,"MacBook Air 13-inch (M5)",Starlight,macbook-air-13-inch-m5.jpg,macbook-air-13-inch-m5--starlight.jpg
+Laptop,Apple,"MacBook Air 13-inch (M5)",Silver,macbook-air-13-inch-m5.jpg,macbook-air-13-inch-m5--silver.jpg
+Laptop,Apple,"MacBook Air 13-inch (M5)",Space Gray,macbook-air-13-inch-m5.jpg,macbook-air-13-inch-m5--space-gray.jpg
+Laptop,Apple,"MacBook Air 15-inch (M5)",Midnight,macbook-air-15-inch-m5.jpg,macbook-air-15-inch-m5--midnight.jpg
+Laptop,Apple,"MacBook Air 15-inch (M5)",Starlight,macbook-air-15-inch-m5.jpg,macbook-air-15-inch-m5--starlight.jpg
+Laptop,Apple,"MacBook Air 15-inch (M5)",Silver,macbook-air-15-inch-m5.jpg,macbook-air-15-inch-m5--silver.jpg
+Laptop,Apple,"MacBook Air 15-inch (M5)",Space Gray,macbook-air-15-inch-m5.jpg,macbook-air-15-inch-m5--space-gray.jpg
+Laptop,Apple,"MacBook Pro 14-inch (M5)",Space Black,macbook-pro-14-inch-m5.jpg,macbook-pro-14-inch-m5--space-black.jpg
+Laptop,Apple,"MacBook Pro 14-inch (M5)",Silver,macbook-pro-14-inch-m5.jpg,macbook-pro-14-inch-m5--silver.jpg
+Laptop,Apple,"MacBook Pro 16-inch (M5 Pro)",Space Black,macbook-pro-16-inch-m5-pro.jpg,macbook-pro-16-inch-m5-pro--space-black.jpg
+Laptop,Apple,"MacBook Pro 16-inch (M5 Pro)",Silver,macbook-pro-16-inch-m5-pro.jpg,macbook-pro-16-inch-m5-pro--silver.jpg
+Desktop,Apple,"iMac 24-inch (M4)",Blue,imac-24-inch-m4.jpg,imac-24-inch-m4--blue.jpg
+Desktop,Apple,"iMac 24-inch (M4)",Silver,imac-24-inch-m4.jpg,imac-24-inch-m4--silver.jpg
+Desktop,Apple,"iMac 24-inch (M4)",Pink,imac-24-inch-m4.jpg,imac-24-inch-m4--pink.jpg
+Desktop,Apple,"iMac 24-inch (M4)",Green,imac-24-inch-m4.jpg,imac-24-inch-m4--green.jpg
+Desktop,Apple,"iMac 24-inch (M4)",Yellow,imac-24-inch-m4.jpg,imac-24-inch-m4--yellow.jpg
+Desktop,Apple,"iMac 24-inch (M4)",Orange,imac-24-inch-m4.jpg,imac-24-inch-m4--orange.jpg
+Desktop,Apple,"iMac 24-inch (M4)",Purple,imac-24-inch-m4.jpg,imac-24-inch-m4--purple.jpg
+Desktop,Apple,"Mac mini (M4)",Silver,mac-mini-m4.jpg,mac-mini-m4--silver.jpg
+Desktop,Apple,"Mac mini (M4 Pro)",Silver,mac-mini-m4-pro.jpg,mac-mini-m4-pro--silver.jpg
+Desktop,Apple,"Mac Studio (M4 Max)",Silver,mac-studio-m4-max.jpg,mac-studio-m4-max--silver.jpg
+Watch,Apple,"Apple Watch Series 11",Jet Black,apple-watch-series-11.jpg,apple-watch-series-11--jet-black.jpg
+Watch,Apple,"Apple Watch Series 11",Rose Gold,apple-watch-series-11.jpg,apple-watch-series-11--rose-gold.jpg
+Watch,Apple,"Apple Watch Series 11",Silver,apple-watch-series-11.jpg,apple-watch-series-11--silver.jpg
+Watch,Apple,"Apple Watch Series 11",Space Gray,apple-watch-series-11.jpg,apple-watch-series-11--space-gray.jpg
+Watch,Apple,"Apple Watch Ultra 3",Natural Titanium,apple-watch-ultra-3.jpg,apple-watch-ultra-3--natural-titanium.jpg
+Watch,Apple,"Apple Watch Ultra 3",Black Titanium,apple-watch-ultra-3.jpg,apple-watch-ultra-3--black-titanium.jpg
+Watch,Apple,"Apple Watch SE 3",Midnight,apple-watch-se-3.jpg,apple-watch-se-3--midnight.jpg
+Watch,Apple,"Apple Watch SE 3",Starlight,apple-watch-se-3.jpg,apple-watch-se-3--starlight.jpg
+Accesories,Apple,"AirPods Pro 3",White,airpods-pro-3.jpg,airpods-pro-3--white.jpg
+Accesories,Apple,"AirPods 4",White,airpods-4.jpg,airpods-4--white.jpg
+Accesories,Apple,"AirPods Max",Space Gray,airpods-max.jpg,airpods-max--space-gray.jpg
+Accesories,Apple,"AirPods Max",Silver,airpods-max.jpg,airpods-max--silver.jpg
+Accesories,Apple,"AirPods Max",Blue,airpods-max.jpg,airpods-max--blue.jpg
+Accesories,Apple,"AirPods Max",Pink,airpods-max.jpg,airpods-max--pink.jpg
+Accesories,Apple,"AirPods Max",Green,airpods-max.jpg,airpods-max--green.jpg
+Accesories,Apple,"Apple Pencil Pro",White,apple-pencil-pro.jpg,apple-pencil-pro--white.jpg
+Accesories,Apple,"MagSafe Charger 25W",White,magsafe-charger-25w.jpg,magsafe-charger-25w--white.jpg
+Accesories,Apple,"AirTag (2-pack)",White,airtag-2-pack.jpg,airtag-2-pack--white.jpg
